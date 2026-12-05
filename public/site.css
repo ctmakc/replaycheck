@@ -135,6 +135,9 @@ td code{font-size:12.5px;overflow-wrap:anywhere}
   .hero{grid-template-columns:1fr;gap:28px;padding:36px 0 40px}
   .sec{grid-template-columns:1fr;gap:20px}
   .bar{display:flex}
+  .hero.pic-early{gap:0}
+  .hero.pic-early>div{display:contents}
+  .hero.pic-early h1{order:1}.hero.pic-early .kicker{order:2;margin-bottom:18px}.hero.pic-early figure{order:3;margin-bottom:22px}.hero.pic-early figure img{aspect-ratio:4/3;object-fit:cover;object-position:left top}.hero.pic-early .lede{order:4}.hero.pic-early .cta{order:5}
   body{padding-bottom:76px}
   .lede{font-size:17px}
   .top nav{gap:14px}
