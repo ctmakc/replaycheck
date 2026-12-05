@@ -1,0 +1,4 @@
+Contact: mailto:m@mmix.ua
+Expires: 2027-12-05T00:00:00.000Z
+Preferred-Languages: en, uk, ru
+Canonical: https://replaycheck.mmix.biz/.well-known/security.txt

@@ -3,142 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ReplayCheck</title>
-<meta name="description" content="ReplayCheck replays your users' key flows in a rented browser after every release and pays per call in USDC on Celo over x402.">
-<link rel="icon" href="/logo.png">
-<meta property="og:title" content="ReplayCheck">
-<meta property="og:description" content="Replays your users' key flows after every release. Buys browsers and inference per call on Celo.">
-<meta property="og:image" content="/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500;700&family=Red+Hat+Display:wght@300;500;800&display=swap" rel="stylesheet">
-<style>
-:root{
-  --night:#121410; --night-2:#1B1E17; --rule:#2C3025; --text:#E6E2D3; --mute:#9A9C8C;
-  --paper:#ECE7D9; --ink:#22241C; --ink-mute:#5E5F52;
-  --sodium:#FFC93C; --pass:#6FD08C; --fail:#FF6B57; --pass-ink:#1F6B39; --fail-ink:#A3301F;
-  --disp:"Red Hat Display",ui-sans-serif,sans-serif; --mono:"Azeret Mono",ui-monospace,monospace;
-  --ease-out:cubic-bezier(.16,1,.3,1); --ease-in:cubic-bezier(.7,0,.84,0);
-  --r:3px;
-}
-*{box-sizing:border-box}
-html{background:var(--night);color:var(--text)}
-body{margin:0;font:400 16px/1.55 var(--disp);background:var(--night);min-height:100vh}
-a{color:var(--sodium);text-underline-offset:3px}
-a:hover{color:var(--paper)}
-code,pre,.mono{font-family:var(--mono)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
-header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--rule)}
-.brand{display:flex;align-items:center;gap:10px;font:800 18px/1 var(--disp);letter-spacing:-.01em;color:var(--text);text-decoration:none}
-.brand img{width:28px;height:28px}
-.top nav{display:flex;gap:20px;font:500 13px/1 var(--mono)}
-.top nav a{color:var(--mute);text-decoration:none}
-.top nav a:hover{color:var(--sodium)}
-.grid{display:grid;grid-template-columns:5fr 7fr;gap:56px;padding:48px 0 96px;align-items:start}
-h1{font:800 clamp(36px,6.4vw,92px)/.98 var(--disp);letter-spacing:-.04em;margin:0;padding:64px 0 0;max-width:15ch}
-@media (min-width:901px){h1{max-width:none}}
-h1 .line{display:block;overflow:hidden;padding-bottom:.06em}
-h1 .line>span{display:block}
-h1 em{font-style:normal;font-weight:300;color:var(--sodium)}
-.lede{font:300 19px/1.55 var(--disp);color:var(--text);max-width:34em;margin:0 0 28px}
-.ledger{border-top:1px solid var(--rule);margin:0;padding:0;list-style:none}
-.ledger li{display:grid;grid-template-columns:7.5em 1fr auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--rule);font-size:15px;align-items:baseline}
-.ledger .k{font:500 12px/1.4 var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-.ledger .v{font:500 13px/1.4 var(--mono);color:var(--sodium);white-space:nowrap}
-.ids{margin-top:28px;font:400 12.5px/1.8 var(--mono);color:var(--mute);overflow-wrap:anywhere}
-.ids b{color:var(--text);font-weight:500}
-/* console */
-.console{background:var(--night-2);border:1px solid var(--rule);border-radius:var(--r);padding:22px;position:relative}
-.console h2{font:800 20px/1.2 var(--disp);letter-spacing:-.01em;margin:0 0 4px}
-.console .sub{color:var(--mute);font-size:14px;margin:0 0 18px}
-.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.presets button{font:500 12.5px/1 var(--mono);background:transparent;color:var(--text);border:1px solid var(--rule);border-radius:var(--r);padding:10px 12px;cursor:pointer;transition:border-color .18s,color .18s}
-.presets button[aria-pressed=true]{border-color:var(--sodium);color:var(--sodium)}
-.presets button:hover{border-color:var(--mute)}
-label{display:block;font:500 11.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:14px 0 6px}
-input,textarea{width:100%;background:var(--night);color:var(--text);border:1px solid var(--rule);border-radius:var(--r);padding:11px 12px;font:400 13px/1.5 var(--mono)}
-input:focus,textarea:focus{outline:2px solid var(--sodium);outline-offset:1px;border-color:transparent}
-textarea{min-height:132px;resize:vertical}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.go{margin-top:18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.go button{font:800 15px/1 var(--disp);background:var(--sodium);color:var(--ink);border:0;border-radius:var(--r);padding:15px 22px;cursor:pointer;transition:transform .16s var(--ease-out),background .16s}
-.go button:hover{transform:translateY(-1px);background:#FFD566}
-.go button:active{transform:translateY(1px)}
-.go button[disabled]{opacity:.55;cursor:progress}
-.go .note{font:400 12.5px/1.5 var(--mono);color:var(--mute)}
-/* receipt */
-.slot{height:10px;margin:26px -6px 0;background:#090A08;border-radius:5px;box-shadow:inset 0 2px 4px #000}
-.tape{overflow:hidden;margin:0 10px}
-.receipt{background:var(--paper);color:var(--ink);font:400 12.5px/1.6 var(--mono);padding:18px 18px 26px;
-  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle 6px at 8px 100%,transparent 6px,#000 6.5px) bottom/16px 8px repeat-x;
-          mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle 6px at 8px 100%,transparent 6px,#000 6.5px) bottom/16px 8px repeat-x}
-.receipt.feed{animation:feed .7s var(--ease-out) both}
-@keyframes feed{from{transform:translateY(-100%)}to{transform:none}}
-.receipt .ln{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
-.receipt .ln>span:last-child{text-align:right}
-.receipt .hd{font-weight:700;text-align:center;letter-spacing:.12em;display:block}
-.receipt .cut{border-top:1px dashed var(--ink-mute);margin:10px 0}
-.receipt .mut{color:var(--ink-mute)}
-.receipt .p{color:var(--pass-ink);font-weight:700}.receipt .f{color:var(--fail-ink);font-weight:700}
-.receipt a{color:var(--ink)}
-.receipt .print{opacity:0;transform:translateY(-3px)}
-.receipt .print.on{opacity:1;transform:none;transition:opacity .22s var(--ease-out),transform .22s var(--ease-out)}
-.receipt .shots{display:flex;gap:8px;margin:8px 0}
-.receipt .shots img{width:50%;border:1px solid #CFC9B7;filter:grayscale(.3) contrast(1.05)}
-.receipt.idle{color:var(--ink-mute);text-align:center}
-.spinner{display:inline-block;animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
-/* x402 */
-.paywith{border-top:1px solid var(--rule);padding:56px 0 72px;display:grid;grid-template-columns:5fr 7fr;gap:56px}
-.paywith h2{font:800 30px/1.05 var(--disp);letter-spacing:-.025em;margin:0 0 14px}
-.paywith p{color:var(--mute);margin:0 0 12px;max-width:34em}
-pre{background:var(--night-2);border:1px solid var(--rule);border-radius:var(--r);padding:16px;overflow:auto;font-size:12.5px;line-height:1.6;color:var(--text);margin:0}
-pre .c{color:var(--mute)}
-footer{border-top:1px solid var(--rule);padding:22px 0 30px;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;font:400 12.5px/1.5 var(--mono);color:var(--mute)}
-.credit{display:inline-flex;align-items:center;gap:10px;color:var(--mute);text-decoration:none}
-.credit img{height:36px;width:auto;background:rgba(255,255,255,.9);border-radius:4px;padding:3px 6px}
-.reveal{opacity:0;transform:translateY(14px)}
-.reveal.in{opacity:1;transform:none;transition:opacity .6s var(--ease-out),transform .6s var(--ease-out)}
-@media (max-width:900px){
-  .grid,.paywith{grid-template-columns:1fr;gap:36px}
-  .grid{padding:32px 0 64px}
-  h1{padding-top:40px}
-  .lede{font-size:17px}
-  .top nav{gap:14px}
-}
-@media (max-width:520px){
-  .wrap{padding:0 16px}
-  .row2{grid-template-columns:1fr}
-  .ledger li{grid-template-columns:1fr auto}
-  .ledger .k{grid-column:1/-1}
-  .top nav a.hide-s{display:none}
-  .console{padding:16px}
-  h1 .line,h1 .line>span{display:inline}
-}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  .reveal,.receipt .print,h1 .line>span{opacity:1!important;transform:none!important}
-}
-</style>
+<title>ReplayCheck: replay user flows after every release</title>
+<meta name="description" content="ReplayCheck replays sign-in, checkout and chat flows in a real browser after each release and shows what broke. It pays per call in USDC on Celo over x402.">
+<link rel="canonical" href="https://replaycheck.mmix.biz/">
+<link rel="icon" href="/img/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="theme-color" content="#121410">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ReplayCheck">
+<meta property="og:url" content="https://replaycheck.mmix.biz/">
+<meta property="og:title" content="ReplayCheck: replay user flows after every release">
+<meta property="og:description" content="Replays your users' key flows in a rented browser after every release. Buys browsers and inference per call on Celo, sells each run for 0.05 USDC over x402.">
+<meta property="og:image" content="https://replaycheck.mmix.biz/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ReplayCheck receipt: a replayed sign-in check passed and the agent paid for one browser session">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/red-hat-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="/img/run-receipt.webp" fetchpriority="high">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://mmix.biz/#organization","name":"Marketing MIX","url":"https://mmix.biz/","logo":"https://ai.mmix.biz/public/mmix-logo.png","email":"info@mmix.biz","telephone":"+1-613-867-7767","address":{"@type":"PostalAddress","streetAddress":"208 Booth Street","addressLocality":"Ottawa","addressRegion":"ON","postalCode":"K1R 7J4","addressCountry":"CA"},"sameAs":["https://mmix.biz/","https://mmix.ua/"]},
+{"@type":"WebSite","@id":"https://replaycheck.mmix.biz/#website","url":"https://replaycheck.mmix.biz/","name":"ReplayCheck","inLanguage":"en","publisher":{"@id":"https://mmix.biz/#organization"}},
+{"@type":"WebPage","@id":"https://replaycheck.mmix.biz/#webpage","url":"https://replaycheck.mmix.biz/","name":"ReplayCheck: replay user flows after every release","inLanguage":"en","isPartOf":{"@id":"https://replaycheck.mmix.biz/#website"},"about":{"@id":"https://replaycheck.mmix.biz/#app"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://replaycheck.mmix.biz/img/run-receipt.webp","width":596,"height":519},"dateModified":"2026-12-05"},
+{"@type":"WebApplication","@id":"https://replaycheck.mmix.biz/#app","name":"ReplayCheck","url":"https://replaycheck.mmix.biz/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web, HTTP API)","description":"Replays a team's key user flows (sign-up, checkout, assistant chat) in a rented browser after each release and reports what broke, with screenshots. Pays for browser sessions and inference per call over x402 on Celo through buy; sells each replay run over x402 for 0.05 USDC.","image":"https://replaycheck.mmix.biz/img/run-receipt.webp","screenshot":"https://replaycheck.mmix.biz/img/login-regression.webp","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"sameAs":["https://github.com/ctmakc/replaycheck"],"publisher":{"@id":"https://mmix.biz/#organization"}},
+{"@type":"FAQPage","@id":"https://replaycheck.mmix.biz/#faq","mainEntity":[
+{"@type":"Question","name":"What does ReplayCheck do?","acceptedAnswer":{"@type":"Answer","text":"It replays the flows your users depend on (sign-up, sign-in, checkout, an assistant chat) in a real browser after every release or model change, and tells you which ones broke, with screenshots."}},
+{"@type":"Question","name":"How much does a run cost?","acceptedAnswer":{"@type":"Answer","text":"POST /v1/replay costs 0.05 USDC, paid over x402 to the agent wallet and settled by Celo's x402 facilitator. Runs started from this page use the Celo Sepolia sandbox with test USDC and are free."}},
+{"@type":"Question","name":"What does ReplayCheck pay for inside a run?","acceptedAnswer":{"@type":"Answer","text":"It owns no browser fleet and no model. It buys an isolated Chrome session from the buy gateway ($0.0036 to $0.0091 per session) and, for checks written in plain language, one Cencori judgement call ($0.01 per call)."}},
+{"@type":"Question","name":"What are the limits of one run?","acceptedAnswer":{"@type":"Answer","text":"Up to 3 tasks per run, 12 steps and 4 checks per task, and https start URLs only."}},
+{"@type":"Question","name":"Do I need to install anything?","acceptedAnswer":{"@type":"Answer","text":"No. A task is plain JSON sent to the HTTP API. Any x402 client can pay for a run, for example npx @celo/buy curl."}},
+{"@type":"Question","name":"Is the code open?","acceptedAnswer":{"@type":"Answer","text":"Yes. The source is on GitHub at github.com/ctmakc/replaycheck under the MIT license."}}
+]}
+]}</script>
+<!--CSS-->
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+gtag('js',new Date());gtag('config','G-G133E5RDFZ');
+(function(){var d=0,ev=['scroll','keydown','touchstart','pointerdown','mousemove'];
+function go(v){if(v&&v.type==='mousemove'&&!(v.movementX||v.movementY))return;if(d)return;d=1;ev.forEach(function(e){removeEventListener(e,go)});
+var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=G-G133E5RDFZ';document.head.appendChild(s);}
+ev.forEach(function(e){addEventListener(e,go,{passive:true})});addEventListener('load',function(){setTimeout(go,3500)});})();
+</script>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">ReplayCheck</a>
-    <nav>
+    <a class="brand" href="/"><img src="/img/logo-64.webp" alt="ReplayCheck logo" width="28" height="28">ReplayCheck</a>
+    <nav aria-label="Main">
       <a href="#try">Try it</a>
-      <a href="#x402">Pay per run</a>
+      <a href="/how-it-works/">How it works</a>
+      <a class="hide-s" href="#x402">Pay per run</a>
       <a class="hide-s" href="https://github.com/ctmakc/replaycheck">GitHub</a>
     </nav>
   </header>
 
-  <h1>
-    <span class="line"><span>Replay your users' flows</span></span>
-    <span class="line"><span>after every release.</span></span>
-    <span class="line"><span><em>Pay per call, on Celo.</em></span></span>
-  </h1>
-  <main class="grid">
-    <section>
-      <p class="lede reveal">Sign-in, checkout, the assistant chat: ReplayCheck walks through them in a real browser and tells you which ones broke, with screenshots. It owns no browsers and no model. It buys both per call over x402, in USDC on Celo.</p>
+  <main>
+  <section class="hero" id="top">
+    <div>
+      <h1>
+        <span class="line"><span>Replay your users' flows</span></span>
+        <span class="line"><span>after every release.</span></span>
+      </h1>
+      <p class="kicker">Pay per call, on Celo.</p>
+      <p class="lede">Sign-in, checkout, the assistant chat: ReplayCheck walks through them in a real browser and tells you which ones broke, with screenshots. It owns no browsers and no model. It buys both per call over x402, in USDC on Celo.</p>
+      <div class="cta">
+        <a class="btn" href="#try">Run a free demo replay</a>
+        <a class="btn ghost" href="/how-it-works/">How a run works</a>
+      </div>
+    </div>
+    <figure class="shot">
+      <img src="/img/run-receipt.webp" width="596" height="519" fetchpriority="high" alt="ReplayCheck receipt from a Celo Sepolia run on 4 Nov 2026: the wrong-password check passed, with a screenshot of the login page, and the agent paid $0.004212 for one browser session">
+      <figcaption>A real receipt from this page, 4 Nov 2026: one task, two checks passed, one paid browser session with its settlement transaction.</figcaption>
+    </figure>
+  </section>
+
+  <div class="grid">
+    <section aria-labelledby="ledger-h">
+      <h2 class="vh" id="ledger-h">What ReplayCheck buys and sells</h2>
       <ul class="ledger reveal">
         <li><span class="k">buys</span><span>Chrome session, 1–10 min, buy gateway</span><span class="v">$0.0036–0.009</span></li>
         <li><span class="k">buys</span><span>plain-language check, Cencori</span><span class="v">$0.01</span></li>
@@ -150,8 +92,8 @@ footer{border-top:1px solid var(--rule);padding:22px 0 30px;display:flex;justify
       </div>
     </section>
 
-    <section id="try" class="console reveal">
-      <h2>Run a replay now</h2>
+    <section id="try" class="console reveal" aria-labelledby="try-h">
+      <h2 id="try-h">Run a replay now</h2>
       <p class="sub">Free on Celo Sepolia: the agent pays the buy gateway sandbox in test USDC and prints the receipt below.</p>
       <div class="presets" role="group" aria-label="Example tasks">
         <button type="button" data-p="login" aria-pressed="true">Sign-in works</button>
@@ -175,11 +117,30 @@ footer{border-top:1px solid var(--rule);padding:22px 0 30px;display:flex;justify
       <div class="slot" aria-hidden="true"></div>
       <div class="tape"><div class="receipt idle" id="receipt" aria-live="polite">The receipt prints here.</div></div>
     </section>
-  </main>
+  </div>
 
-  <section class="paywith reveal" id="x402">
+  <section class="sec reveal" aria-labelledby="why-h">
+    <div><h2 id="why-h">Why teams replay their flows</h2></div>
     <div>
-      <h2>Pay per run from your own wallet</h2>
+      <p>Small teams that ship AI features change prompts, models and UI every week. A change that looks fine in review can break sign-in or checkout, and they hear about it from users.</p>
+      <p>A test fleet on a monthly contract is too much overhead for a two-person team. ReplayCheck charges per run, a few cents, and needs nothing installed on the customer side: a task is plain JSON with a start URL, steps and checks.</p>
+      <p class="mute">Built for the Loops House × Celo Agents on Open Rails hackathon, track Build with buy.</p>
+    </div>
+  </section>
+
+  <section class="sec reveal" aria-labelledby="run-h">
+    <div><h2 id="run-h">What happens in one run</h2><p class="mute">Full walkthrough, task format and on-chain proof: <a href="/how-it-works/">how ReplayCheck works</a>.</p></div>
+    <ol class="steps">
+      <li>You send up to 3 tasks. Each task has a start URL, up to 12 steps (<code>open</code>, <code>fill</code>, <code>click</code>, <code>wait</code> and more) and up to 4 checks.</li>
+      <li>ReplayCheck rents an isolated Chrome session from the buy gateway and pays for it over x402 in USDC on Celo.</li>
+      <li>It drives the browser through your steps and takes screenshots. Literal checks (<code>textContains</code>, <code>urlContains</code>, <code>titleContains</code>) cost nothing extra; a plain-language <code>judge</code> check buys one Cencori call.</li>
+      <li>You get a report: pass or fail per task, screenshots, and every paid call with its settlement transaction.</li>
+    </ol>
+  </section>
+
+  <section class="paywith reveal" id="x402" aria-labelledby="x402-h">
+    <div>
+      <h2 id="x402-h">Pay per run from your own wallet</h2>
       <p><code>POST /v1/replay</code> answers HTTP 402 with a price of 0.05 USDC to the agent wallet. Any x402 client signs the payment and retries; Celo's x402 facilitator settles it. Your run then buys its own browser session and checks, and the response lists each of those payments.</p>
       <p>Limits: 3 tasks, 12 steps and 4 checks per task, https start URLs.</p>
     </div>
@@ -193,11 +154,25 @@ npx @celo/buy curl --max-amount 0.06 \
 npx @celo/buy --sandbox curl ...</pre>
   </section>
 
+  <section class="sec faq reveal" aria-labelledby="faq-h">
+    <div><h2 id="faq-h">Questions</h2></div>
+    <div>
+      <details><summary>What does ReplayCheck do?</summary><p>It replays the flows your users depend on (sign-up, sign-in, checkout, an assistant chat) in a real browser after every release or model change, and tells you which ones broke, with screenshots.</p></details>
+      <details><summary>How much does a run cost?</summary><p><code>POST /v1/replay</code> costs 0.05 USDC, paid over x402 to the agent wallet and settled by Celo's x402 facilitator. Runs started from this page use the Celo Sepolia sandbox with test USDC and are free.</p></details>
+      <details><summary>What does ReplayCheck pay for inside a run?</summary><p>It owns no browser fleet and no model. It buys an isolated Chrome session from the buy gateway ($0.0036 to $0.0091 per session) and, for checks written in plain language, one Cencori judgement call ($0.01 per call).</p></details>
+      <details><summary>What are the limits of one run?</summary><p>Up to 3 tasks per run, 12 steps and 4 checks per task, and https start URLs only.</p></details>
+      <details><summary>Do I need to install anything?</summary><p>No. A task is plain JSON sent to the HTTP API. Any x402 client can pay for a run, for example <code>npx @celo/buy curl</code>.</p></details>
+      <details><summary>Is the code open?</summary><p>Yes. The source is on <a href="https://github.com/ctmakc/replaycheck">GitHub</a> under the MIT license.</p></details>
+    </div>
+  </section>
+  </main>
+
   <footer>
-    <span>ReplayCheck · INNOVA CONSULT LTD. · Agents on Open Rails 2026 · <a href="https://github.com/ctmakc/replaycheck">source</a></span>
-    <a class="credit" href="https://mmix.ua/" rel="noopener">Development &amp; promotion — <img src="/mmix-logo.png" alt="MMIX — Marketing Mix" height="36"></a>
+    <span>ReplayCheck · INNOVA CONSULT LTD. · Agents on Open Rails 2026 · <a href="/how-it-works/">How it works</a> · <a href="https://github.com/ctmakc/replaycheck">source</a></span>
+    <a class="credit" href="https://mmix.ua/" rel="noopener">Development &amp; promotion — <img src="/img/mmix-logo.webp" alt="MMIX — Marketing Mix" width="37" height="36"></a>
   </footer>
 </div>
+<div class="bar" id="bar"><a class="btn" href="#try">Run a free demo replay</a></div>
 
 <script>
 const PRESETS = {
@@ -270,6 +245,11 @@ if (!reduce) {
   const io = new IntersectionObserver((es)=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} }),{threshold:.12});
   document.querySelectorAll('.reveal').forEach((el,i)=>{ el.style.transitionDelay = (i<3? 380+i*90 : 0)+'ms'; io.observe(el); });
 } else document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));
+
+// phones: the demo button stays pinned at the bottom from the second screen on
+const bar = $('#bar');
+const onScroll = () => bar.classList.toggle('on', scrollY > innerHeight * 0.6);
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
 </script>
 </body>
 </html>

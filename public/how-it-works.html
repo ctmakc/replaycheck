@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How ReplayCheck works: tasks, x402 payments and proof</title>
+<meta name="description" content="How a ReplayCheck run works: the JSON task format, the browser and inference it buys over x402 on Celo, spending guards, ERC-8004 identity and Sepolia transactions.">
+<link rel="canonical" href="https://replaycheck.mmix.biz/how-it-works/">
+<link rel="icon" href="/img/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="theme-color" content="#121410">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ReplayCheck">
+<meta property="og:url" content="https://replaycheck.mmix.biz/how-it-works/">
+<meta property="og:title" content="How ReplayCheck works: tasks, x402 payments and proof">
+<meta property="og:description" content="The task format, what one run buys over x402 on Celo, spending guards, ERC-8004 identity and the transactions behind the demo.">
+<meta property="og:image" content="https://replaycheck.mmix.biz/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ReplayCheck receipt: a replayed sign-in check passed and the agent paid for one browser session">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/red-hat-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+{"@type":"WebPage","@id":"https://replaycheck.mmix.biz/how-it-works/#webpage","url":"https://replaycheck.mmix.biz/how-it-works/","name":"How ReplayCheck works: tasks, x402 payments and proof","inLanguage":"en","isPartOf":{"@id":"https://replaycheck.mmix.biz/#website"},"about":{"@id":"https://replaycheck.mmix.biz/#app"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://replaycheck.mmix.biz/img/login-regression.webp","width":1280,"height":633},"breadcrumb":{"@id":"https://replaycheck.mmix.biz/how-it-works/#crumbs"},"publisher":{"@type":"Organization","@id":"https://mmix.biz/#organization","name":"Marketing MIX","url":"https://mmix.biz/"},"dateModified":"2026-12-05"},
+{"@type":"BreadcrumbList","@id":"https://replaycheck.mmix.biz/how-it-works/#crumbs","itemListElement":[{"@type":"ListItem","position":1,"name":"ReplayCheck","item":"https://replaycheck.mmix.biz/"},{"@type":"ListItem","position":2,"name":"How it works","item":"https://replaycheck.mmix.biz/how-it-works/"}]}
+]}</script>
+<!--CSS-->
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+gtag('js',new Date());gtag('config','G-G133E5RDFZ');
+(function(){var d=0,ev=['scroll','keydown','touchstart','pointerdown','mousemove'];
+function go(v){if(v&&v.type==='mousemove'&&!(v.movementX||v.movementY))return;if(d)return;d=1;ev.forEach(function(e){removeEventListener(e,go)});
+var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=G-G133E5RDFZ';document.head.appendChild(s);}
+ev.forEach(function(e){addEventListener(e,go,{passive:true})});addEventListener('load',function(){setTimeout(go,3500)});})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/img/logo-64.webp" alt="ReplayCheck logo" width="28" height="28">ReplayCheck</a>
+    <nav aria-label="Main">
+      <a href="/#try">Try it</a>
+      <a href="/how-it-works/" aria-current="page">How it works</a>
+      <a class="hide-s" href="https://github.com/ctmakc/replaycheck">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">ReplayCheck</a></li><li aria-current="page">How it works</li></ol></nav>
+  <section class="hero">
+    <div>
+      <h1>How a ReplayCheck run works</h1>
+      <p class="kicker">One payment in, two or three paid calls out.</p>
+      <p class="lede">ReplayCheck is an agent with its own Celo wallet and ERC-8004 identity. It owns no browser fleet and no model. For every run it buys what it needs over x402 on Celo through buy, and it sells each run over x402 for 0.05 USDC.</p>
+      <div class="cta">
+        <a class="btn" href="/#try">Run a free demo replay</a>
+        <a class="btn ghost" href="https://github.com/ctmakc/replaycheck">Read the code</a>
+      </div>
+    </div>
+    <figure class="shot">
+      <img src="/img/login-regression.webp" width="1280" height="633" fetchpriority="high" alt="Screenshot ReplayCheck took during the login-regression task: the login page shows the message Your password is invalid">
+      <figcaption>Screenshot from the <code>login-regression</code> demo task: the rented browser entered a wrong password and the page answered “Your password is invalid!”.</figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" aria-labelledby="flow-h">
+    <div><h2 id="flow-h">The path of one payment</h2><p class="mute">From <code>README.md</code> in the repository.</p></div>
+    <div>
+      <ol class="steps">
+        <li>The customer pays 0.05 USDC over x402. The buy gate (<code>paywall.yml</code>) answers HTTP 402, verifies and settles the payment to the agent wallet, then forwards the request to the ReplayCheck upstream (<code>src/server.js</code>).</li>
+        <li>For each task the upstream buys a browser session from <code>gateway.usebuy.ai/v1/browser/sessions</code> and drives it: open, fill, click, wait, screenshot.</li>
+        <li>When a check is written in plain language, it buys one call to Cencori through the same gateway: “does this page show what the user expects?”</li>
+        <li>The report lists pass or fail per task, the screenshots, and every settlement transaction.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="task-h">
+    <div><h2 id="task-h">A task is plain JSON</h2><p class="mute">Example from <code>tasks/demo.json</code>.</p></div>
+    <div>
+<pre>{
+  "id": "login-ok",
+  "name": "Sign in with valid credentials reaches the secure area",
+  "startUrl": "https://the-internet.herokuapp.com/login",
+  "steps": [
+    { "action": "fill", "target": "#username", "text": "tomsmith" },
+    { "action": "fill", "target": "#password", "text": "SuperSecretPassword!" },
+    { "action": "click", "target": "button[type=submit]" },
+    { "action": "wait", "target": "#flash" }
+  ],
+  "expect": [
+    { "urlContains": "/secure" },
+    { "textContains": "You logged into a secure area" },
+    { "judge": "The page greets a signed-in user and offers a way to log out." }
+  ]
+}</pre>
+      <h3>Steps and checks</h3>
+      <p>Steps use the buy browser command set: <code>open</code>, <code>fill</code>, <code>type</code>, <code>click</code>, <code>press</code>, <code>check</code>, <code>hover</code>, <code>scroll</code>, <code>wait</code>, <code>back</code>, <code>reload</code>. Checks are literal (<code>textContains</code>, <code>urlContains</code>, <code>titleContains</code>) or a plain-language <code>judge</code>, which buys one inference call.</p>
+      <p>Limits per run: up to 3 tasks, 12 steps and 4 checks per task, https start URLs only.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="buy-h">
+    <div><h2 id="buy-h">What one run buys</h2></div>
+    <div>
+      <table>
+        <thead><tr><th>What ReplayCheck buys</th><th>From</th><th>Price (live catalog, Nov 2026)</th></tr></thead>
+        <tbody>
+          <tr><td>An isolated Chrome session, 1 to 10 minutes</td><td>buy gateway, provider <code>buy-browser-worker</code></td><td>$0.0036 to $0.0091 per session</td></tr>
+          <tr><td>A judgement call when a check is written in plain language</td><td>Cencori <code>maximo-atlas-1.3</code> via the buy gateway</td><td>$0.01 per call</td></tr>
+        </tbody>
+      </table>
+      <h3>Spending guards</h3>
+      <p>Each paid call is capped (<code>REPLAYCHECK_MAX_CALL_ATOMIC</code>, default $0.02) and each process has a budget (<code>REPLAYCHECK_MAX_RUN_ATOMIC</code>, default $0.50). A paid call that fails with 5xx is never retried automatically, since the payment may already have settled.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="chain-h">
+    <div><h2 id="chain-h">On-chain pieces</h2></div>
+    <div>
+      <p><strong>Agent wallet</strong> <code>0x7Fd33c597ACd183c3AD9006C1FE8e337609cFCd3</code>, a key made for this agent only.</p>
+      <p><strong>ERC-8004 identity.</strong> <code>npm run register</code> calls <code>register(agentURI)</code> on the IdentityRegistry. The agent URI is <code>agent-registration.json</code> in the repository.</p>
+      <p><strong>ERC-8021 attribution.</strong> Every transaction the agent sends carries the tag issued for the Loops House entry, <code>celo_17ee521cbfea</code>.</p>
+      <p><strong>Gas in stablecoins.</strong> Transactions set a CIP-64 <code>feeCurrency</code> (USDC adapter), so the wallet holds USDC only and never needs CELO. x402 settlements are gasless for the payer.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="proof-h">
+    <div><h2 id="proof-h">Proof on Celo Sepolia</h2><p class="mute">Buy gateway sandbox, November 2026.</p></div>
+    <div>
+      <table>
+        <thead><tr><th>Step</th><th>Transaction</th></tr></thead>
+        <tbody>
+          <tr><td>ERC-8004 <code>register</code> from the agent wallet, gas paid in USDC, agentId 927</td><td><a href="https://celo-sepolia.blockscout.com/tx/0x94b1dd8b96dcfd412753bf996d3715888c0b9906a52f2314b668c99cb413e40c"><code>0x94b1dd8b…e40c</code></a></td></tr>
+          <tr><td>ReplayCheck buys a 2-minute browser session (<code>login-ok</code>)</td><td><a href="https://celo-sepolia.blockscout.com/tx/0x89f108735207dfd1808c9d1b4395c8dd65c0bb8a10bdaf5a5912aebdbe101945"><code>0x89f10873…1945</code></a></td></tr>
+          <tr><td>ReplayCheck buys a 2-minute browser session (<code>login-regression</code>)</td><td><a href="https://celo-sepolia.blockscout.com/tx/0x5a353b08655c2f031220e4826bbfe1e4f2f3da6829f984387be2eb226dc592af"><code>0x5a353b08…92af</code></a></td></tr>
+          <tr><td>A separate customer wallet pays ReplayCheck 0.05 USDC for a run through buy gate and the Celo x402 facilitator</td><td><a href="https://celo-sepolia.blockscout.com/tx/0xaa3f4a95f1a4bbd96d5d410c0f2714a07f87d47f45fc088dc0549569d0720ddb"><code>0xaa3f4a95…0ddb</code></a></td></tr>
+          <tr><td>ReplayCheck spends part of it on a browser session for that run</td><td><a href="https://celo-sepolia.blockscout.com/tx/0x9aec580063c6a0668e820e5d8de36e68cd3d79157ee3dc77cc4d62629e6d273a"><code>0x9aec5800…273a</code></a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="run-h">
+    <div><h2 id="run-h">Run it yourself</h2><p class="mute">Node 22+, MIT license.</p></div>
+    <div>
+      <p>Clone the repository, put a fresh agent key in <code>.env</code> and start with the sandbox: the buy gateway funds the wallet with 1 test USDC a day. <code>npm run demo</code> writes a report to <code>reports/&lt;run&gt;/index.html</code> with screenshots and a table of every paid call and its settlement transaction.</p>
+      <p>To sell runs, start the upstream with <code>npm run serve</code> and the x402 paywall with <code>npm run gate</code>, 0.05 USDC per run. The code, the paywall config and the agent registration file are in the <a href="https://github.com/ctmakc/replaycheck">ctmakc/replaycheck repository</a>.</p>
+      <p class="mute">Team: INNOVA CONSULT LTD. (Ottawa, Canada), web delivery and IT/AI consulting.</p>
+    </div>
+  </section>
+  </main>
+
+  <footer>
+    <span>ReplayCheck · INNOVA CONSULT LTD. · Agents on Open Rails 2026 · <a href="/">Home</a> · <a href="https://github.com/ctmakc/replaycheck">source</a></span>
+    <a class="credit" href="https://mmix.ua/" rel="noopener">Development &amp; promotion — <img src="/img/mmix-logo.webp" alt="MMIX — Marketing Mix" width="37" height="36"></a>
+  </footer>
+</div>
+<div class="bar" id="bar"><a class="btn" href="/#try">Run a free demo replay</a></div>
+<script>
+const bar = document.getElementById('bar');
+const onScroll = () => bar.classList.toggle('on', scrollY > innerHeight * 0.6);
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+</script>
+</body>
+</html>

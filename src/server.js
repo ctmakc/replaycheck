@@ -3,8 +3,10 @@
 // then forwards the request here. Each run in turn buys its browser sessions and inference
 // from the buy gateway, so one customer payment fans out into paid calls to other services.
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, existsSync } from 'node:fs';
-import { join, normalize } from 'node:path';
+import { mkdirSync, readFileSync, existsSync, readdirSync } from 'node:fs';
+import { join, normalize, extname } from 'node:path';
+import { createHash } from 'node:crypto';
+import { gzipSync, brotliCompressSync, constants as zc } from 'node:zlib';
 import { runTask } from './runner.js';
 import { writeReport } from './report.js';
 import { receipts } from './pay.js';
@@ -20,7 +22,50 @@ const MAX_TASKS = 3, MAX_STEPS = 12;
 // Free demo runs (Celo Sepolia only): one at a time, at most DEMO_PER_HOUR per hour.
 const DEMO_PER_HOUR = Number(process.env.REPLAYCHECK_DEMO_PER_HOUR || 30);
 let demoBusy = false; const demoTimes = [];
-const STATIC = { '/': ['public/index.html', 'text/html; charset=utf-8'], '/logo.png': ['public/logo.png', 'image/png'], '/mmix-logo.png': ['public/mmix-logo.png', 'image/png'], '/demo.mp4': ['public/demo.mp4', 'video/mp4'] };
+
+// Public site: pages, versioned assets (/img, /fonts get ?v=<hash> and a year of cache), robots/sitemap/llms/security.txt.
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
+const SITE_HEADERS = { 'x-frame-options': 'DENY', 'cross-origin-opener-policy': 'same-origin', 'referrer-policy': 'strict-origin-when-cross-origin' };
+const hash8 = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 10);
+function packText(body) { const b = Buffer.from(body); return { raw: b, br: brotliCompressSync(b, { params: { [zc.BROTLI_PARAM_QUALITY]: 11 } }), gz: gzipSync(b, { level: 9 }) }; }
+function buildSite() {
+  const site = new Map();
+  const add = (path, file, cache, body) => {
+    const type = TYPES[extname(file)] || 'application/octet-stream';
+    const data = body ?? readFileSync(file);
+    const text = /^(text|application\/xml)/.test(type);
+    site.set(path, { type, cache, ...(text ? packText(data) : { raw: data }) });
+  };
+  const versions = {};
+  for (const dir of ['img', 'fonts']) for (const f of readdirSync(`public/${dir}`)) {
+    const file = `public/${dir}/${f}`; versions[`/${dir}/${f}`] = hash8(readFileSync(file));
+    add(`/${dir}/${f}`, file, 'public, max-age=31536000, immutable');
+  }
+  const css = readFileSync('public/site.css', 'utf8');
+  const page = (file) => readFileSync(file, 'utf8')
+    .replace('<!--CSS-->', `<style>\n${css}</style>`)
+    .replace(/(["(])(\/(?:img|fonts)\/[A-Za-z0-9._-]+)(?=["')])/g, (m, q, u) => versions[u] ? `${q}${u}?v=${versions[u]}` : m);
+  add('/', 'public/index.html', 'no-cache', page('public/index.html'));
+  add('/how-it-works/', 'public/how-it-works.html', 'no-cache', page('public/how-it-works.html'));
+  site.set('404', { ...site.get('/'), ...packText(page('public/404.html')), type: TYPES['.html'], cache: 'no-cache' });
+  for (const f of ['robots.txt', 'sitemap.xml', 'llms.txt']) add(`/${f}`, `public/${f}`, 'public, max-age=3600');
+  add('/.well-known/security.txt', 'public/.well-known/security.txt', 'public, max-age=86400');
+  add('/logo.png', 'public/logo.png', 'public, max-age=86400');
+  add('/mmix-logo.png', 'public/mmix-logo.png', 'public, max-age=86400');
+  add('/demo.mp4', 'public/demo.mp4', 'public, max-age=86400');
+  return site;
+}
+const SITE = buildSite();
+const REDIRECTS = { '/how-it-works': '/how-it-works/', '/index.html': '/', '/security.txt': '/.well-known/security.txt' };
+function sendSite(req, res, entry, status = 200) {
+  const ae = String(req.headers['accept-encoding'] || '');
+  const enc = entry.br && /\bbr\b/.test(ae) ? 'br' : entry.gz && /\bgzip\b/.test(ae) ? 'gzip' : null;
+  const body = enc === 'br' ? entry.br : enc === 'gzip' ? entry.gz : entry.raw;
+  const h = { ...SITE_HEADERS, 'content-type': entry.type, 'cache-control': entry.cache, 'content-length': body.length };
+  if (entry.gz) h.vary = 'Accept-Encoding';
+  if (enc) h['content-encoding'] = enc;
+  res.writeHead(status, h); return res.end(req.method === 'HEAD' ? undefined : body);
+}
 
 async function readBody(req) { let raw = ''; for await (const c of req) { raw += c; if (raw.length > 64 * 1024) break; } return raw; }
 
@@ -70,10 +115,10 @@ const server = createServer(async (req, res) => {
     const type = p.endsWith('.png') ? 'image/png' : p.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';
     res.writeHead(200, { 'content-type': type }); return res.end(readFileSync(p));
   }
-  if (req.method === 'GET' && STATIC[url.pathname]) {
-    const [f, type] = STATIC[url.pathname];
-    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' }); return res.end(readFileSync(f));
+  if ((req.method === 'GET' || req.method === 'HEAD') && REDIRECTS[url.pathname]) {
+    res.writeHead(301, { ...SITE_HEADERS, location: REDIRECTS[url.pathname] + url.search }); return res.end();
   }
+  if ((req.method === 'GET' || req.method === 'HEAD') && SITE.has(url.pathname) && url.pathname !== '404') return sendSite(req, res, SITE.get(url.pathname));
   if (req.method === 'POST' && (url.pathname === '/v1/replay' || url.pathname === '/demo/run')) {
     const demo = url.pathname === '/demo/run';
     const send = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
@@ -91,6 +136,7 @@ const server = createServer(async (req, res) => {
     catch (e) { return send(500, { error: e.message }); }
     finally { if (demo) demoBusy = false; }
   }
+  if ((req.method === 'GET' || req.method === 'HEAD') && !/^\/(v1|demo)\//.test(url.pathname)) return sendSite(req, res, SITE.get('404'), 404);
   res.writeHead(404, { 'content-type': 'application/json' }); res.end('{"error":"not found"}');
 });
 server.listen(PORT, '127.0.0.1', () => console.error(`[replaycheck] upstream on 127.0.0.1:${PORT} (${network().slug})`));
