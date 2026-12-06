@@ -157,3 +157,6 @@ td code{font-size:12.5px;overflow-wrap:anywhere}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .reveal,.receipt .print,h1 .line>span{opacity:1!important;transform:none!important}
 }
+/* polish-1206 (sites-eyes-qa-1205, owner 06.12 "polish the UI"): table heads, ledger keys and form labels keep the mono font without caps and tracking; phones: sections tighter */
+th,.ledger .k,label{letter-spacing:0;text-transform:none}
+@media (max-width:760px){.sec{padding:32px 0;gap:20px}.paywith{padding:32px 0 40px;gap:24px}}
