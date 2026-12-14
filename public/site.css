@@ -104,6 +104,8 @@ footer{border-top:1px solid var(--rule);padding:22px 0 30px;display:flex;justify
 .sec p,.sec li{color:var(--text);max-width:40em}
 .sec p{margin:0 0 12px}
 .sec .mute{color:var(--mute)}
+.sec .pic{margin:24px 0 0}
+.sec .pic img{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:var(--r)}
 .sec>*,.grid>*,.hero>*,.paywith>*{min-width:0}
 .sec code,.paywith p code{font-size:.86em;overflow-wrap:anywhere}
 .sec pre{max-width:100%}

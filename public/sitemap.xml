@@ -6,6 +6,7 @@
     <priority>1.0</priority>
     <image:image><image:loc>https://replaycheck.mmix.biz/img/run-receipt.webp</image:loc></image:image>
     <image:image><image:loc>https://replaycheck.mmix.biz/img/og.png</image:loc></image:image>
+    <image:image><image:loc>https://replaycheck.mmix.biz/img/release-check-night-desk-1280.webp</image:loc></image:image>
   </url>
   <url>
     <loc>https://replaycheck.mmix.biz/how-it-works/</loc>
