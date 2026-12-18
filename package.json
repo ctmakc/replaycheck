@@ -14,7 +14,8 @@
     "serve": "node src/server.js",
     "x402-key": "node scripts/x402-api-key.js",
     "gate": "buy gate paywall.yml --facilitator https://api.x402.celo.org",
-    "gate:sandbox": "buy --sandbox gate paywall.sandbox.yml --facilitator https://api.x402.sepolia.celo.org"
+    "gate:sandbox": "buy --sandbox gate paywall.sandbox.yml --facilitator https://api.x402.sepolia.celo.org",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=22"

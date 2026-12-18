@@ -5,6 +5,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { agentAccount } from './wallet.js';
 import { network, MAX_CALL_ATOMIC, MAX_RUN_ATOMIC } from './config.js';
+import { checkBeforePay } from './vet402.js';
 
 const { payingFetch, fundSandboxIfShort } = x402;
 
@@ -18,6 +19,8 @@ export async function paidFetch(url, init = {}, { label = '', maxAmount = MAX_CA
   const n = network();
   const account = agentAccount();
   let challenged;
+  const vet = await checkBeforePay(url, String(init.method || 'GET').toUpperCase());
+  if (vet.recommendation === 'BLOCK') throw new Error(`vet402 BLOCK: ${url} refused before payment (resource ${vet.resourceId})`);
   const response = await payingFetch({
     account,
     network: n.slug,
