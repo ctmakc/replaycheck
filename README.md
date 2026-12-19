@@ -63,6 +63,8 @@ Steps use the buy browser command set: `open`, `fill`, `type`, `click`, `press`,
 - **ERC-8021 attribution:** the wallet client is built with `withAttribution([...])` from `@celo/attribution-tags`, so every transaction the agent sends carries the tag. The suffix holds the code the Loops House entry issued, `celo_17ee521cbfea` (the same dataSuffix Loops shows for the entry). `npm run register` decodes the suffix from its own transaction and reports whether the issued code is present.
 - **Gas in stablecoins:** transactions set a CIP-64 `feeCurrency` (USDC adapter), so the wallet holds USDC only and never needs CELO. x402 settlements are gasless for the payer.
 - **Spending guards:** each paid call is capped (`REPLAYCHECK_MAX_CALL_ATOMIC`, default $0.02) and each process has a budget (`REPLAYCHECK_MAX_RUN_ATOMIC`, default $0.50). A paid call that fails with 5xx is never retried automatically, since the payment may already have settled.
+- **VET402_API_KEY (optional):** when set, each paid call asks vet402 about the URL before signing. A BLOCK decision skips payment. With no key, no answer, or any other decision, the call stays unchanged.
+- **VET402_BASE_URL (optional):** base URL for that check. Default `https://vet402.com/api/v1`.
 
 ## Proof so far (Celo Sepolia, buy gateway sandbox)
 
