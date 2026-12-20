@@ -3,7 +3,7 @@
 // then forwards the request here. Each run in turn buys its browser sessions and inference
 // from the buy gateway, so one customer payment fans out into paid calls to other services.
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, existsSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, normalize, extname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { gzipSync, brotliCompressSync, constants as zc } from 'node:zlib';
@@ -111,7 +111,7 @@ const server = createServer(async (req, res) => {
   }
   if (req.method === 'GET' && url.pathname.startsWith('/reports/')) {
     const p = normalize(url.pathname).replace(/^\/+/, '');
-    if (!p.startsWith('reports/') || !existsSync(p)) { res.writeHead(404); return res.end(); }
+    if (!p.startsWith('reports/') || !existsSync(p) || !statSync(p).isFile()) { res.writeHead(404); return res.end(); }
     const type = p.endsWith('.png') ? 'image/png' : p.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';
     res.writeHead(200, { 'content-type': type }); return res.end(readFileSync(p));
   }
