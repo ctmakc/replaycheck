@@ -2,6 +2,7 @@
 // the gate answers 402, verifies and settles the caller's USDC payment to the agent wallet,
 // then forwards the request here. Each run in turn buys its browser sessions and inference
 // from the buy gateway, so one customer payment fans out into paid calls to other services.
+import { withCsp } from './csp.js';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, normalize, extname } from 'node:path';
@@ -32,9 +33,10 @@ function buildSite() {
   const site = new Map();
   const add = (path, file, cache, body) => {
     const type = TYPES[extname(file)] || 'application/octet-stream';
-    const data = body ?? readFileSync(file);
+    let data = body ?? readFileSync(file), csp;
+    if (type === TYPES['.html']) ({ body: data, csp } = withCsp(String(data)));
     const text = /^(text|application\/xml)/.test(type);
-    site.set(path, { type, cache, ...(text ? packText(data) : { raw: data }) });
+    site.set(path, { type, cache, csp, ...(text ? packText(data) : { raw: data }) });
   };
   const versions = {};
   for (const dir of ['img', 'fonts']) for (const f of readdirSync(`public/${dir}`)) {
@@ -47,7 +49,8 @@ function buildSite() {
     .replace(/(["(])(\/(?:img|fonts)\/[A-Za-z0-9._-]+)(?=["')])/g, (m, q, u) => versions[u] ? `${q}${u}?v=${versions[u]}` : m);
   add('/', 'public/index.html', 'no-cache', page('public/index.html'));
   add('/how-it-works/', 'public/how-it-works.html', 'no-cache', page('public/how-it-works.html'));
-  site.set('404', { ...site.get('/'), ...packText(page('public/404.html')), type: TYPES['.html'], cache: 'no-cache' });
+  const nf = withCsp(page('public/404.html'));
+  site.set('404', { ...site.get('/'), ...packText(nf.body), csp: nf.csp, type: TYPES['.html'], cache: 'no-cache' });
   for (const f of ['robots.txt', 'sitemap.xml', 'llms.txt']) add(`/${f}`, `public/${f}`, 'public, max-age=3600');
   add('/.well-known/security.txt', 'public/.well-known/security.txt', 'public, max-age=86400');
   add('/logo.png', 'public/logo.png', 'public, max-age=86400');
@@ -62,6 +65,7 @@ function sendSite(req, res, entry, status = 200) {
   const enc = entry.br && /\bbr\b/.test(ae) ? 'br' : entry.gz && /\bgzip\b/.test(ae) ? 'gzip' : null;
   const body = enc === 'br' ? entry.br : enc === 'gzip' ? entry.gz : entry.raw;
   const h = { ...SITE_HEADERS, 'content-type': entry.type, 'cache-control': entry.cache, 'content-length': body.length };
+  if (entry.csp) h['content-security-policy'] = entry.csp;
   if (entry.gz) h.vary = 'Accept-Encoding';
   if (enc) h['content-encoding'] = enc;
   res.writeHead(status, h); return res.end(req.method === 'HEAD' ? undefined : body);
@@ -113,7 +117,9 @@ const server = createServer(async (req, res) => {
     const p = normalize(url.pathname).replace(/^\/+/, '');
     if (!p.startsWith('reports/') || !existsSync(p) || !statSync(p).isFile()) { res.writeHead(404); return res.end(); }
     const type = p.endsWith('.png') ? 'image/png' : p.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8';
-    res.writeHead(200, { 'content-type': type }); return res.end(readFileSync(p));
+    if (!type.startsWith('text/html')) { res.writeHead(200, { 'content-type': type }); return res.end(readFileSync(p)); }
+    const page = withCsp(readFileSync(p, 'utf8'));
+    res.writeHead(200, { 'content-type': type, 'content-security-policy': page.csp }); return res.end(page.body);
   }
   if ((req.method === 'GET' || req.method === 'HEAD') && REDIRECTS[url.pathname]) {
     res.writeHead(301, { ...SITE_HEADERS, location: REDIRECTS[url.pathname] + url.search }); return res.end();
